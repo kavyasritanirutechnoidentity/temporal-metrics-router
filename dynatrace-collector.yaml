@@ -1,0 +1,22 @@
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+
+exporters:
+  otlphttp/dynatrace:
+    endpoint: https://xxs50636.live.dynatrace.com/api/v2/otlp
+    headers:
+      Authorization: "Api-Token ${OBS_API_TOKEN}"
+
+processors:
+  batch: {}
+  cumulativetodelta: {}
+
+service:
+  pipelines:
+    metrics:
+      receivers: [otlp]
+      processors: [cumulativetodelta, batch]
+      exporters: [otlphttp/dynatrace]
