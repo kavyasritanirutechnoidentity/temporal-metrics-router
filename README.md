@@ -1,35 +1,16 @@
 # temporal-metrics-router
 
-Vendor-agnostic metrics wiring for Temporal TypeScript SDK workers. One config
-shape, four backends: Prometheus, Sumo Logic (via OTel), Dynatrace (via OTel
-Collector or OTLP direct), Dynatrace OneAgent.
+A TypeScript library that connects Temporal SDK worker metrics to your observability backend — Prometheus, Dynatrace, or Sumo Logic — with a single function call.
 
-## Why this exists
+## The problem it solves
 
-Temporal's Core SDK only understands two metrics exporter shapes on
-`Runtime.install()`:
+Temporal's SDK has its own internal telemetry API (`Runtime.install()`). It doesn't plug into OpenTelemetry directly. So every team that wants to send Temporal worker metrics to Prometheus or Dynatrace has to manually figure out the right config format, write vendor-specific headers, set up an OTel Collector, and generate the YAML — all that plumbing themselves.
 
-```ts
-telemetryOptions: { metrics: { prometheus: { bindAddress } } }
-telemetryOptions: { metrics: { otel: { url, headers, metricsExportInterval } } }
-```
+This library removes that plumbing. You call `attachMetricsRouter`, pass the vendor name, set two env vars, and it handles everything underneath.
 
-Every vendor here gets mapped down to one of those two shapes, so you don't
-have to hand-write the OTLP plumbing (or headers, or collector configs) for
-each backend separately.
+## Key benefit
 
-## ⚠️ Correction from a common pattern
-
-You cannot spread telemetry config into `Worker.create()` — metrics are
-process-global and live on the `Runtime`, configured once via
-`Runtime.install()` **before** the first `Worker.create()` call. This library
-mirrors that constraint:
-
-```ts
-const router = attachMetricsRouter({ ... });
-router.install();              // must run first
-const worker = await Worker.create({ ... }); // no telemetry options here
-```
+If you switch from Dynatrace to Prometheus, **the worker code doesn't change**. Just update the env vars and restart. No code deployment needed.
 
 ## Usage
 
@@ -43,11 +24,11 @@ const router = attachMetricsRouter({
   namespace: 'payments',
   vendor: 'dynatrace-otel',   // 'prometheus' | 'sumologic-otel' | 'dynatrace-otel' | 'dynatrace-oneagent'
   mode: 'collector',          // 'direct' | 'collector' | 'sidecar'
-  configSource: 'env',
+  configSource: 'env',        // reads OBS_* env vars
 });
 
-router.install();
-router.startupReport().log();
+router.install();             // must run before Worker.create()
+router.startupReport().log(); // logs the resolved config
 
 const worker = await Worker.create({
   workflowsPath: require.resolve('./workflows'),
@@ -56,90 +37,99 @@ const worker = await Worker.create({
 await worker.run();
 ```
 
+> **Important:** `router.install()` must be called before `Worker.create()`. Temporal's telemetry is process-global and configured once on the Runtime.
+
+## How it works internally
+
+```
+Your worker code
+      ↓
+attachMetricsRouter({ vendor: 'dynatrace-otel' })
+      ↓  ← translates your config into Temporal's internal TelemetryOptions format
+Runtime.install(telemetryOptions)
+      ↓
+Temporal worker emits metrics
+      ↓
+Prometheus / Dynatrace / Sumo Logic
+```
+
+For Prometheus, the worker opens a scrape endpoint at `:9464` and Prometheus pulls from it. For Dynatrace and Sumo Logic, the worker pushes gRPC to a local OTel Collector which forwards HTTP to the vendor. The library generates the Collector config YAML automatically.
+
 ## Vendor support matrix
 
 | Vendor              | `direct` | `collector` | `sidecar` | Notes |
 |----------------------|:---:|:---:|:---:|---|
 | `prometheus`          | —   | —   | —   | Always pull-based; `mode` is ignored |
-| `sumologic-otel`      | ❌  | ✅  | ✅  | Sumo Logic has no public direct OTLP ingest — always routes via a Collector |
-| `dynatrace-otel`      | ✅  | ✅  | ✅  | `direct` pushes straight to your Dynatrace environment's OTLP endpoint |
-| `dynatrace-oneagent`  | ❌  | ❌  | ✅  | Requires `sidecar` — see protocol caveat below |
+| `sumologic-otel`      | ❌  | ✅  | ✅  | Always routes via a Collector |
+| `dynatrace-otel`      | ✅  | ✅  | ✅  | `collector` mode recommended for SaaS environments |
+| `dynatrace-oneagent`  | ❌  | ❌  | ✅  | Requires `sidecar` due to gRPC vs HTTP protocol mismatch |
 
-### Dynatrace OneAgent caveat
+## Environment variables
 
-Temporal's built-in OTel exporter speaks **OTLP/gRPC only**. OneAgent's local
-ingest listener is documented as an **HTTP** endpoint (commonly
-`http://localhost:14499/otlp`). Because of that mismatch, `dynatrace-oneagent`
-requires `mode: 'sidecar'`: a local Collector receives gRPC from the worker
-and re-exports as HTTP to OneAgent. Verify the exact port/path against the
-OneAgent version you have installed — it isn't guaranteed stable across
-releases.
-
-## Environment variables (`configSource: 'env'`)
-
-| Var | Used by | Meaning |
+| Variable | Used for | Default |
 |---|---|---|
-| `OBS_OTLP_ENDPOINT` | `dynatrace-otel` (direct) | gRPC OTLP endpoint, e.g. `grpc://<env-id>.live.dynatrace.com:443` |
-| `OBS_API_TOKEN` | `dynatrace-otel` (direct) | Sent as `Authorization: Api-Token <value>` |
-| `OBS_EXTRA_HEADERS` | any otel vendor | `key1=value1,key2=value2` |
-| `OBS_PROMETHEUS_BIND` | `prometheus` | Scrape bind address, default `0.0.0.0:9464` |
-| `OBS_COLLECTOR_URL` | `collector` / `sidecar` modes | Local collector's OTLP listener, default `grpc://localhost:4317` |
+| `OBS_OTLP_ENDPOINT` | Dynatrace direct endpoint | — |
+| `OBS_API_TOKEN` | Dynatrace API token (`dt0c01.*`) | — |
+| `OBS_EXTRA_HEADERS` | Additional headers as `key1=val1,key2=val2` | — |
+| `OBS_PROMETHEUS_BIND` | Prometheus scrape address | `0.0.0.0:9464` |
+| `OBS_COLLECTOR_URL` | Local OTel Collector gRPC address | `grpc://localhost:4317` |
 
-You can bypass env entirely by passing `configSource: { otlpEndpoint, apiToken, headers, prometheusBindAddress, collectorUrl }` directly.
-
-## Sidecar mode
-
-When `mode: 'sidecar'`, the handle includes a generated Collector config:
-
+You can also pass credentials directly instead of using env vars:
 ```ts
-const router = attachMetricsRouter({ vendor: 'sumologic-otel', mode: 'sidecar', ... });
-console.log(router.collectorConfigYaml);
+configSource: { otlpEndpoint: '...', apiToken: '...' }
 ```
 
-Or generate it to a file up front, via the bundled CLI:
+## Running with Dynatrace (collector mode)
+
+**Step 1 — Set env vars:**
+```bash
+export OBS_COLLECTOR_URL="grpc://localhost:4317"
+export OBS_OTLP_ENDPOINT="https://<env-id>.live.dynatrace.com/api/v2/otlp"
+export OBS_API_TOKEN="dt0c01...."
+```
+
+**Step 2 — Generate and start the OTel Collector:**
+```bash
+pnpm ts-node bin/generate-collector-config.ts --vendor dynatrace-otel --out collector.yaml
+
+docker run -d --name otel-collector --network host \
+  -v $(pwd)/collector.yaml:/etc/otelcol-contrib/config.yaml \
+  otel/opentelemetry-collector-contrib:latest
+```
+
+**Step 3 — Run the worker:**
+```bash
+pnpm ts-node examples/dynatrace-otel/worker.ts
+```
+
+## Running with Prometheus
 
 ```bash
-OBS_OTLP_ENDPOINT=<sumo-http-source-url> \
-  npx generate-collector-config --vendor sumologic-otel --out otel-collector-config.yaml
+pnpm ts-node examples/prometheus/worker.ts
+# metrics available at http://localhost:9464/metrics
 ```
 
-Write that to `otel-collector-config.yaml` and mount it into a sidecar
-container (`otel/opentelemetry-collector-contrib` or similar) running
-alongside your worker. The worker pushes to `localhost:4317`; the Collector
-holds the real vendor credentials, keeping secrets out of the worker process.
+## Generate Collector config via CLI
+
+```bash
+pnpm ts-node bin/generate-collector-config.ts --vendor dynatrace-otel --out collector.yaml
+pnpm ts-node bin/generate-collector-config.ts --vendor sumologic-otel --out collector.yaml
+```
 
 ## Runnable examples
 
-Each vendor has a self-contained example under `examples/`:
-
-- `examples/prometheus/worker.ts` — pull-based, no collector
-- `examples/dynatrace-otel/worker.ts` — direct OTLP push to Dynatrace
-- `examples/dynatrace-oneagent/worker.ts` — sidecar-routed to OneAgent's local listener
-- `examples/sumologic-otel/worker.ts` + `docker-compose.yml` — sidecar-routed to Sumo Logic
+- `examples/prometheus/worker.ts` — Prometheus pull-based
+- `examples/dynatrace-otel/worker.ts` — Dynatrace via OTel Collector
+- `examples/sumologic-otel/worker.ts` — Sumo Logic via OTel Collector
 
 ## Tests
 
-Zero-dependency test runner (no jest install required):
-
 ```bash
-npm test
+pnpm test
 ```
 
-Covers: default/overridden config per vendor, the `direct`/`collector`/`sidecar`
-mode constraints (e.g. Sumo Logic rejecting `direct`, OneAgent requiring
-`sidecar`), env var parsing, and the generated Collector YAML's structure.
+## What this library does not do
 
-**Treat the generated exporter blocks as a starting point** — cross-check
-exporter names and fields (`otlphttp/dynatrace`, `sumologic`, etc.) against
-the Collector Contrib version you actually deploy, since those change
-between releases.
-
-## What this library deliberately does not do
-
-- No traces, no logs — metrics only, per your requirements.
-- No vendor SDKs bundled — everything routes through the standard OTel
-  Collector ecosystem or Prometheus scraping, both of which Temporal's Core
-  SDK supports natively.
-- No auto-detection of "is this endpoint actually reachable" — that's a
-  runtime concern, not a config-resolution one; check your Collector /
-  Prometheus target status the normal way.
+- No traces or logs — metrics only
+- No vendor SDKs bundled — routes through standard OTel Collector or Prometheus scraping
+- No connectivity checks — verify your Collector or Prometheus target status separately
