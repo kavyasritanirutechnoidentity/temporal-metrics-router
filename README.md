@@ -55,6 +55,19 @@ Prometheus / Dynatrace / Sumo Logic
 
 For Prometheus, the worker opens a scrape endpoint at `:9464` and Prometheus pulls from it. For Dynatrace and Sumo Logic, the worker pushes gRPC to a local OTel Collector which forwards HTTP to the vendor. The library generates the Collector config YAML automatically.
 
+## Endpoints and data flow
+
+| Vendor | Where metrics come from | Where metrics go | Required env var |
+|---|---|---|---|
+| `prometheus` | Worker exposes a scrape endpoint | `http://<worker-host>:9464/metrics` | `OBS_PROMETHEUS_BIND` (default `0.0.0.0:9464`) |
+| `dynatrace-otel` (direct) | Worker pushes OTLP/gRPC directly | `OBS_OTLP_ENDPOINT` (e.g. `https://<env-id>.live.dynatrace.com/api/v2/otlp`) | `OBS_OTLP_ENDPOINT`, `OBS_API_TOKEN` |
+| `dynatrace-otel` (collector / sidecar) | Worker pushes OTLP/gRPC to local Collector | `OBS_COLLECTOR_URL` → Collector → Dynatrace OTLP endpoint | `OBS_COLLECTOR_URL`, `OBS_OTLP_ENDPOINT`, `OBS_API_TOKEN` |
+| `sumologic-otel` (collector / sidecar) | Worker pushes OTLP/gRPC to local Collector | `OBS_COLLECTOR_URL` → Collector → Sumo Logic OTLP/HTTP Source URL | `OBS_COLLECTOR_URL`, `OBS_OTLP_ENDPOINT` |
+
+- `OBS_OTLP_ENDPOINT` for **Dynatrace** is your tenant's OTLP endpoint.
+- `OBS_OTLP_ENDPOINT` for **Sumo Logic** is the **OTLP/HTTP Source** URL copied from the Sumo Logic UI (`https://<endpoint>.sumologic.com/receiver/v1/otlp/<token>`). This is different from the HTTP Logs & Metrics source — it must be an OTLP/HTTP source so metrics are indexed in Metrics Explorer.
+- `OBS_COLLECTOR_URL` is the local OTel Collector gRPC address the worker talks to. It almost always defaults to `grpc://localhost:4317`.
+
 ## Vendor support matrix
 
 | Vendor              | `direct` | `collector` | `sidecar` | Notes |
@@ -101,6 +114,37 @@ docker run -d --name otel-collector --network host \
 ```bash
 pnpm ts-node examples/dynatrace-otel/worker.ts
 ```
+
+## Running with Sumo Logic
+
+**Step 1 — Create an OTLP/HTTP Source in Sumo Logic:**
+1. Go to **Manage Data → Collection**
+2. Add a **Hosted Collector** (e.g. `temporal-metric-router-test`)
+3. Add an **OTLP/HTTP** source (not HTTP Logs & Metrics)
+4. Copy the source URL — it looks like `https://<endpoint>.sumologic.com/receiver/v1/otlp/<token>`
+
+**Step 2 — Set env vars:**
+```bash
+export OBS_COLLECTOR_URL="grpc://localhost:4317"
+export OBS_OTLP_ENDPOINT="https://<endpoint>.sumologic.com/receiver/v1/otlp/<token>"
+```
+
+**Step 3 — Generate and start the OTel Collector:**
+```bash
+pnpm ts-node bin/generate-collector-config.ts --vendor sumologic-otel --out collector.yaml
+
+docker run -d --name otel-collector --network host \
+  -v $(pwd)/collector.yaml:/etc/otelcol-contrib/config.yaml \
+  otel/opentelemetry-collector-contrib:latest
+```
+
+**Step 4 — Run the worker:**
+```bash
+pnpm ts-node examples/sumologic-otel/worker.ts
+```
+
+**Step 5 — Verify in Sumo Logic:**
+Go to **Metrics → Metrics Explorer**, search for `temporal_num_pollers`, set the time range to **Last 15 minutes**, and click **Run**.
 
 ## Running with Prometheus
 

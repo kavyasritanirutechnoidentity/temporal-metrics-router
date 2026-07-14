@@ -45,12 +45,12 @@ test('generateCollectorConfig: dynatrace-otel produces an otlphttp exporter with
   }
 });
 
-test('generateCollectorConfig: sumologic-otel produces a sumologic exporter block', () => {
+test('generateCollectorConfig: sumologic-otel produces an otlphttp exporter block', () => {
   const yaml = generateCollectorConfig(
     { serviceName: 's', vendor: 'sumologic-otel', mode: 'sidecar' } as any,
     { otlpEndpoint: 'https://collectors.sumologic.com/receiver/v1/otlp/abc' }
   );
-  if (!yaml.includes('sumologic:')) throw new Error('missing sumologic exporter block');
+  if (!yaml.includes('otlphttp/sumologic')) throw new Error('missing sumologic otlphttp exporter block');
   if (!yaml.includes('collectors.sumologic.com')) throw new Error('missing sumologic endpoint');
 });
 

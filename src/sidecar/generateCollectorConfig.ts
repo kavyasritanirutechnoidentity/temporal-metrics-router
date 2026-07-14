@@ -44,7 +44,7 @@ function exporterName(options: MetricsRouterOptions): string {
     case 'dynatrace-oneagent':
       return 'otlphttp/oneagent';
     case 'sumologic-otel':
-      return 'sumologic';
+      return 'otlphttp/sumologic';
     case 'prometheus':
       return 'prometheus';
   }
@@ -68,8 +68,10 @@ function exportersBlock(options: MetricsRouterOptions, creds: VendorCredentials)
 `;
     case 'sumologic-otel':
       return `exporters:
-  sumologic:
-    endpoint: ${creds.otlpEndpoint ?? '<your-sumologic-http-source-url>'}
+  otlphttp/sumologic:
+    # Create an OTLP/HTTP Source (not HTTP Logs & Metrics) in Sumo Logic.
+    # The exporter automatically appends /v1/metrics to the source URL.
+    endpoint: ${creds.otlpEndpoint ?? '<your-sumologic-otlp-http-source-url>'}
 `;
     case 'prometheus':
       // Sidecar mode is a no-op for Prometheus; included for completeness.

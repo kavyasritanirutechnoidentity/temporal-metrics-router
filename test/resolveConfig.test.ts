@@ -23,7 +23,7 @@ test('prometheus: honors explicit bind address', () => {
   assertEqual(result.metrics, { prometheus: { bindAddress: '0.0.0.0:9111' } });
 });
 
-test('prometheus: globalTags always include service_name', () => {
+test('prometheus: globalTags always include app_service', () => {
   const result = resolveTelemetry({
     serviceName: 'payment-worker',
     environment: 'prod',
@@ -32,9 +32,9 @@ test('prometheus: globalTags always include service_name', () => {
     configSource: {},
   });
   assertEqual(result.globalTags, {
-    service_name: 'payment-worker',
+    app_service: 'payment-worker',
     environment: 'prod',
-    namespace: 'payments',
+    app_namespace: 'payments',
   });
 });
 

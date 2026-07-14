@@ -2,3 +2,10 @@ node_modules/
 dist/
 *.js.map
 .env
+sumo-collector.yaml
+dynatrace-collector.yaml
+collector.yaml
+*.tar.gz
+*.tar
+*.zip
+ARCHITECTURE.md
