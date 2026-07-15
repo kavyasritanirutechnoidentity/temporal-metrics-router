@@ -17,6 +17,12 @@ export function assertEqual<T>(actual: T, expected: T, msg?: string) {
   }
 }
 
+export function assertTrue(value: unknown, msg?: string) {
+  if (!value) {
+    throw new Error(msg ?? 'assertTrue failed');
+  }
+}
+
 export function assertThrows(fn: () => void, matcher?: string | RegExp, msg?: string) {
   try {
     fn();

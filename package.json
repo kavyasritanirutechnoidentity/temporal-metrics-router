@@ -25,7 +25,10 @@
   },
   "scripts": {
     "build": "rm -rf dist && tsup",
-    "test": "ts-node test/resolveConfig.test.ts && ts-node test/env-and-sidecar.test.ts",
+    "test": "ts-node test/run.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "tsc --noEmit && prettier --check src test",
+    "format": "prettier --write src test",
     "generate-collector-config": "ts-node src/bin/generate-collector-config.ts",
     "prepublishOnly": "pnpm build"
   },
@@ -36,10 +39,17 @@
   "devDependencies": {
     "@temporalio/worker": "^1.11.0",
     "@temporalio/workflow": "^1.11.0",
+    "@types/js-yaml": "^4.0.9",
     "@types/node": "^20.0.0",
+    "prettier": "^3.9.5",
     "ts-node": "^10.9.0",
     "tsup": "^8.5.1",
     "typescript": "^5.4.0"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "dotenv": "^17.4.2",
+    "js-yaml": "^5.2.1",
+    "zod": "^4.4.3"
+  }
 }

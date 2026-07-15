@@ -1,79 +1,148 @@
-/**
- * Supported metrics backends. Every profile ultimately resolves to one of the
- * two shapes the Temporal Core SDK actually understands:
- *   - { prometheus: { bindAddress } }   (pull / scrape)
- *   - { otel: { url, headers } }        (push, gRPC OTLP)
- *
- * "dynatrace-oneagent" is the odd one out: OneAgent captures process metrics
- * automatically and also exposes a local OTLP ingest endpoint, so we still
- * emit an `otel` config, just pointed at localhost instead of Dynatrace SaaS.
- */
-export type Vendor = 'prometheus' | 'sumologic-otel' | 'dynatrace-otel' | 'dynatrace-oneagent';
+import type { Runtime, TelemetryOptions } from '@temporalio/worker';
+import type { Logger as LoggerInterface } from './logger';
+
+export type Logger = LoggerInterface;
 
 /**
- * How metrics get from this process to the vendor:
- *   - 'direct'    : worker pushes OTLP straight to the vendor's public ingest endpoint
- *   - 'collector' : worker pushes OTLP to a local/remote OpenTelemetry Collector,
- *                   which is responsible for forwarding to the vendor
- *   - 'sidecar'   : same as 'collector', but this library also generates the
- *                   Collector config file for a sidecar container, so you don't
- *                   hand-write the exporter section
- *
- * Prometheus ignores this setting — it's always pull-based.
+ * How metrics get from the Temporal worker to the backend.
  */
 export type RoutingMode = 'direct' | 'collector' | 'sidecar';
 
-export type ConfigSource = 'env' | VendorCredentials;
-
-/** Explicit credentials/endpoints, used when configSource !== 'env'. */
+/**
+ * Configuration values loaded from the environment, files, or supplied directly
+ * in code.  These are the raw, vendor-agnostic transport values.
+ */
 export interface VendorCredentials {
-  /** Required for 'direct' or 'collector' modes against otel-based vendors. */
   otlpEndpoint?: string;
-  /** e.g. Dynatrace API token, Sumo Logic HTTP collector auth header value. */
   apiToken?: string;
-  /** Extra static headers merged into the OTLP exporter, if any. */
   headers?: Record<string, string>;
-  /** Prometheus scrape bind address, e.g. '0.0.0.0:9464'. */
   prometheusBindAddress?: string;
-  /** Sidecar collector's local OTLP listener, e.g. 'grpc://localhost:4317'. */
   collectorUrl?: string;
 }
 
 export interface MetricsRouterOptions {
-  /** Sets the `service.name` resource attribute / Prometheus job-ish identity. */
+  /** The `service.name` resource attribute. */
   serviceName: string;
   environment?: string;
-  /** Free-form grouping label, added to globalTags as `namespace`. */
+  /** Free-form grouping label, added as `app_namespace`. */
   namespace?: string;
-  vendor: Vendor;
-  /** @default 'collector' for otel vendors, ignored for 'prometheus' */
+  /** Registered vendor name, e.g. 'prometheus', 'dynatrace-otel'. */
+  vendor: string;
+  /** Transport mode.  Default depends on the vendor. */
   mode?: RoutingMode;
-  /** @default 'env' */
-  configSource?: ConfigSource;
-  /** @default 'temporal_' */
+  /**
+   * Override configuration sources.  Can be `'env'` to read environment variables,
+   * or an explicit credentials object.  New code should prefer top-level options
+   * plus `configFile` / `envPrefix`.
+   */
+  configSource?: 'env' | VendorCredentials;
+  /** Prefix for all Temporal metric names. @default 'temporal_' */
   metricPrefix?: string;
+  /** Additional static tags merged into `globalTags`. */
   globalTags?: Record<string, string>;
-  /** How often to push metrics when using an otel exporter. @default '30s' */
+  /** OTLP push interval. @default '30s' */
   exportInterval?: string;
+  /**
+   * Optional structured logger.  Falls back to console logging.
+   */
+  logger?: Logger;
+  /** Load `.env` file at the given path. @default '.env' when `loadDotenv` is true. */
+  dotenv?: boolean | string;
+  /** Load a JSON or YAML config file. @default 'metrics-router.config.{yaml,yml,json}' */
+  configFile?: boolean | string;
+  /** Environment variable prefix. @default 'OBS_' for backward compatibility. */
+  envPrefix?: string;
+  /** Inject custom vendor plugins. */
+  plugins?: VendorPlugin[];
 }
 
-/** The shape Runtime.install() actually accepts for telemetryOptions.metrics. */
+export interface VendorPlugin {
+  name: string;
+  vendor: MetricsVendor;
+}
+
+/**
+ * The shape Runtime.install() accepts for `telemetryOptions.metrics`.
+ */
 export type ResolvedMetricsExporter =
-  | {
-      prometheus: {
-        bindAddress: string;
-      };
-    }
-  | {
-      otel: {
-        url: string;
-        headers?: Record<string, string>;
-        metricsExportInterval?: string;
-      };
-    };
+  | { prometheus: { bindAddress: string } }
+  | { otel: { url: string; headers?: Record<string, string>; metricsExportInterval?: string } };
 
 export interface ResolvedTelemetry {
   metrics: ResolvedMetricsExporter;
   metricPrefix: string;
   globalTags: Record<string, string>;
+}
+
+export interface MetricsRouterHandle {
+  telemetryOptions: TelemetryOptions;
+  install(): Runtime;
+  startupReport(): StartupReport;
+  collectorConfigYaml?: string;
+  healthCheck(): HealthStatus;
+  getDiagnostics(): DiagnosticsSnapshot;
+}
+
+export interface StartupReport {
+  toJSON(): Record<string, unknown>;
+  log(): void;
+}
+
+export interface HealthStatus {
+  healthy: boolean;
+  issues: string[];
+}
+
+export interface DiagnosticsSnapshot {
+  /** ISO timestamp of router creation. */
+  initializedAt: string;
+  /** Time spent resolving configuration and registering the vendor, in ms. */
+  initDurationMs: number;
+  selectedVendor: string;
+  configurationLoadDurationMs: number;
+  validationFailures: number;
+  registeredPluginCount: number;
+  version: string;
+}
+
+export interface MetricsVendor {
+  /** Unique vendor identifier used in `MetricsRouterOptions.vendor`. */
+  readonly name: string;
+  /** Which routing modes this vendor supports. */
+  readonly supportedModes: readonly RoutingMode[];
+  /** Resolve the Temporal Runtime metrics exporter configuration. */
+  resolve(ctx: VendorResolutionContext): ResolvedMetricsExporter;
+  /** Optional sidecar Collector YAML generator. */
+  generateCollectorConfig?(ctx: CollectorConfigContext): string;
+  /** Optional validation hook; throw ValidationError/ConfigurationError on invalid setup. */
+  validate?(ctx: VendorValidationContext): void;
+}
+
+export interface VendorResolutionContext {
+  options: MetricsRouterOptions;
+  config: ResolvedConfig;
+  logger: Logger;
+}
+
+export interface VendorValidationContext {
+  options: MetricsRouterOptions;
+  config: ResolvedConfig;
+  logger: Logger;
+}
+
+export interface CollectorConfigContext {
+  options: MetricsRouterOptions;
+  config: ResolvedConfig;
+  logger: Logger;
+}
+
+export interface ResolvedConfig extends VendorCredentials {
+  serviceName: string;
+  environment?: string;
+  namespace?: string;
+  vendor: string;
+  mode: RoutingMode;
+  metricPrefix: string;
+  globalTags: Record<string, string>;
+  exportInterval: string;
 }

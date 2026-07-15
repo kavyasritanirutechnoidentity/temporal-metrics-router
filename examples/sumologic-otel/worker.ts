@@ -10,7 +10,7 @@ async function main() {
     namespace: 'payments',
     vendor: 'sumologic-otel',
     mode: 'collector',
-    configSource: { collectorUrl: 'grpc://localhost:4317' },
+    configSource: 'env',
   });
 
   router.install();
