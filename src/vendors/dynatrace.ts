@@ -25,13 +25,13 @@ function resolveDynatraceOtel(
   if (mode === 'direct') {
     if (!creds.otlpEndpoint) {
       throw new Error(
-        "[temporal-metrics-router] dynatrace-otel in 'direct' mode requires an OTLP endpoint " +
+        "[@kavya/metrics-router] dynatrace-otel in 'direct' mode requires an OTLP endpoint " +
           '(OBS_OTLP_ENDPOINT env var, or configSource.otlpEndpoint).'
       );
     }
     if (!creds.apiToken) {
       throw new Error(
-        "[temporal-metrics-router] dynatrace-otel in 'direct' mode requires an API token " +
+        "[@kavya/metrics-router] dynatrace-otel in 'direct' mode requires an API token " +
           '(OBS_API_TOKEN env var, or configSource.apiToken).'
       );
     }
@@ -78,7 +78,7 @@ function resolveDynatraceOneAgent(
 ): ResolvedMetricsExporter {
   if (options.mode !== 'sidecar') {
     throw new Error(
-      "[temporal-metrics-router] dynatrace-oneagent requires mode: 'sidecar' because Temporal's " +
+      "[@kavya/metrics-router] dynatrace-oneagent requires mode: 'sidecar' because Temporal's " +
         'OTLP exporter only speaks gRPC, while OneAgent ingest is HTTP-based. The sidecar Collector ' +
         'bridges that gap — see the generated collector config.'
     );

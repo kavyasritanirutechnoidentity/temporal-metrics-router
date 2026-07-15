@@ -10,9 +10,9 @@
  * it inline at process startup.
  */
 import { writeFileSync } from 'fs';
-import { loadFromEnv } from '../src/env';
-import { generateCollectorConfig } from '../src/sidecar/generateCollectorConfig';
-import { Vendor } from '../src/types';
+import { loadFromEnv } from '../env';
+import { generateCollectorConfig } from '../sidecar/generateCollectorConfig';
+import { Vendor } from '../types';
 
 const VALID_VENDORS: Vendor[] = ['prometheus', 'sumologic-otel', 'dynatrace-otel', 'dynatrace-oneagent'];
 

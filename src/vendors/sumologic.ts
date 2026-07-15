@@ -13,7 +13,7 @@ export function resolveSumoLogic(
 ): ResolvedMetricsExporter {
   if (options.mode === 'direct') {
     throw new Error(
-      "[temporal-metrics-router] sumologic-otel does not support mode: 'direct' — Sumo Logic " +
+      "[@kavya/metrics-router] sumologic-otel does not support mode: 'direct' — Sumo Logic " +
         "ingests via a Collector, not a direct OTLP endpoint. Use 'collector' or 'sidecar'."
     );
   }

@@ -1,5 +1,5 @@
 import { Worker } from '@temporalio/worker';
-import { attachMetricsRouter } from '../../src';
+import { attachMetricsRouter } from '@kavya/metrics-router';
 
 // Sumo Logic has no public direct-OTLP ingest, so this always routes through
 // a local Collector (see docker-compose.yml in this folder).

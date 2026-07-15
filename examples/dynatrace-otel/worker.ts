@@ -1,5 +1,5 @@
 import { Worker } from '@temporalio/worker';
-import { attachMetricsRouter } from '../../src';
+import { attachMetricsRouter } from '@kavya/metrics-router';
 
 // Requires env vars (see ../../README.md):
 //   OBS_OTLP_ENDPOINT=grpc://<your-environment-id>.live.dynatrace.com:443

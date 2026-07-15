@@ -1,4 +1,4 @@
-# temporal-metrics-router
+# @kavya/metrics-router
 
 A TypeScript library that connects Temporal SDK worker metrics to your observability backend — Prometheus, Dynatrace, or Sumo Logic — with a single function call.
 
@@ -16,7 +16,7 @@ If you switch from Dynatrace to Prometheus, **the worker code doesn't change**. 
 
 ```ts
 import { Worker } from '@temporalio/worker';
-import { attachMetricsRouter } from 'temporal-metrics-router';
+import { attachMetricsRouter } from '@kavya/metrics-router';
 
 const router = attachMetricsRouter({
   serviceName: 'payment-worker',
@@ -103,7 +103,7 @@ export OBS_API_TOKEN="dt0c01...."
 
 **Step 2 — Generate and start the OTel Collector:**
 ```bash
-pnpm ts-node bin/generate-collector-config.ts --vendor dynatrace-otel --out collector.yaml
+pnpm ts-node src/bin/generate-collector-config.ts --vendor dynatrace-otel --out collector.yaml
 
 docker run -d --name otel-collector --network host \
   -v $(pwd)/collector.yaml:/etc/otelcol-contrib/config.yaml \
@@ -131,7 +131,7 @@ export OBS_OTLP_ENDPOINT="https://<endpoint>.sumologic.com/receiver/v1/otlp/<tok
 
 **Step 3 — Generate and start the OTel Collector:**
 ```bash
-pnpm ts-node bin/generate-collector-config.ts --vendor sumologic-otel --out collector.yaml
+pnpm ts-node src/bin/generate-collector-config.ts --vendor sumologic-otel --out collector.yaml
 
 docker run -d --name otel-collector --network host \
   -v $(pwd)/collector.yaml:/etc/otelcol-contrib/config.yaml \
@@ -156,8 +156,8 @@ pnpm ts-node examples/prometheus/worker.ts
 ## Generate Collector config via CLI
 
 ```bash
-pnpm ts-node bin/generate-collector-config.ts --vendor dynatrace-otel --out collector.yaml
-pnpm ts-node bin/generate-collector-config.ts --vendor sumologic-otel --out collector.yaml
+pnpm ts-node src/bin/generate-collector-config.ts --vendor dynatrace-otel --out collector.yaml
+pnpm ts-node src/bin/generate-collector-config.ts --vendor sumologic-otel --out collector.yaml
 ```
 
 ## Runnable examples

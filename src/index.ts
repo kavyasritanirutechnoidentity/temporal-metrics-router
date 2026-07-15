@@ -53,7 +53,7 @@ export function attachMetricsRouter(options: MetricsRouterOptions): MetricsRoute
       };
       return {
         toJSON: () => summary,
-        log: () => console.log('[temporal-metrics-router] startup config:', summary),
+        log: () => console.log('[@kavya/metrics-router] startup config:', summary),
       };
     },
   };

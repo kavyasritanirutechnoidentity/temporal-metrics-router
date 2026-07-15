@@ -1,5 +1,5 @@
 import { Worker } from '@temporalio/worker';
-import { attachMetricsRouter } from '../../src';
+import { attachMetricsRouter } from '@kavya/metrics-router';
 
 // dynatrace-oneagent always requires mode: 'sidecar' — see README for the
 // gRPC-vs-HTTP protocol reason. Generate the collector config first:

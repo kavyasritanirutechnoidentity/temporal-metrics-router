@@ -4,12 +4,12 @@
     "module": "commonjs",
     "moduleResolution": "node",
     "declaration": true,
-    "rootDir": ".",
+    "rootDir": "src",
     "outDir": "dist",
     "strict": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
     "resolveJsonModule": true
   },
-  "include": ["src", "bin"]
+  "include": ["src"]
 }
