@@ -44,3 +44,12 @@ export function getVendor(name: string): MetricsVendor {
 export function getRegisteredVendors(): string[] {
   return globalRegistry.list();
 }
+
+export function isSupportedVendor(name: string, registry: VendorRegistry = globalRegistry): boolean {
+  return registry.has(name);
+}
+
+export function isSupportedMode(name: string, mode: string, registry: VendorRegistry = globalRegistry): boolean {
+  const vendor = registry.has(name) ? registry.get(name) : undefined;
+  return vendor ? vendor.supportedModes.includes(mode as any) : false;
+}

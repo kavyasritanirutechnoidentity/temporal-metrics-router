@@ -30,14 +30,20 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Lint
+        run: pnpm lint
+
       - name: Type check
-        run: pnpm exec tsc --noEmit
+        run: pnpm typecheck
 
       - name: Build
         run: pnpm build
 
       - name: Test
         run: pnpm test
+
+      - name: Generate docs
+        run: pnpm docs
 
       - name: Pack
         run: pnpm pack --pack-destination /tmp

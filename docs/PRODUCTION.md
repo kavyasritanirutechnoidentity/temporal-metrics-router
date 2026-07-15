@@ -49,7 +49,7 @@
 
 ## Version compatibility
 
-| `@kavya/metrics-router` | `@temporalio/worker` | Node.js |
+| `@kavyasritaniru/metrics-router` | `@temporalio/worker` | Node.js |
 |---|---|---|
 | `0.1.x` | `>=1.9.0` | `>=18.0.0` |
 

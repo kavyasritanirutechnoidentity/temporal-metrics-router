@@ -19,7 +19,7 @@ export class NoopLogger implements Logger {
  * Simple console logger that prefixes messages with a level tag.
  */
 export class ConsoleLogger implements Logger {
-  constructor(private readonly namespace = '@kavya/metrics-router') {}
+  constructor(private readonly namespace = '@kavyasritaniru/metrics-router') {}
 
   private log(level: string, message: string, meta: unknown[]): void {
     const prefix = `[${this.namespace}] ${level.toUpperCase()}:`;

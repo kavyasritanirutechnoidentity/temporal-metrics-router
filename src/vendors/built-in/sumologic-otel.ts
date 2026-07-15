@@ -9,6 +9,12 @@ import { AuthenticationError, ConfigurationError } from '../../errors';
 export class SumoLogicOtelVendor implements MetricsVendor {
   readonly name = 'sumologic-otel' as const;
   readonly supportedModes = ['collector', 'sidecar'] as const;
+  readonly metadata = {
+    displayName: 'Sumo Logic OTel',
+    description: 'OTLP metrics forwarded through a sidecar Collector to a Sumo Logic OTLP/HTTP source.',
+    defaultMode: 'collector' as const,
+    supportsSidecarCollector: true,
+  };
 
   validate({ config }: VendorValidationContext): void {
     if (config.mode === 'direct') {

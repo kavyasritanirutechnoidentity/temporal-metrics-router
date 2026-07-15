@@ -10,6 +10,12 @@ import { maskSecret } from '../../utils';
 export class DynatraceOtelVendor implements MetricsVendor {
   readonly name = 'dynatrace-otel' as const;
   readonly supportedModes = ['direct', 'collector', 'sidecar'] as const;
+  readonly metadata = {
+    displayName: 'Dynatrace OTel',
+    description: 'Native OTLP metrics to a Dynatrace endpoint or a local sidecar Collector.',
+    defaultMode: 'collector' as const,
+    supportsSidecarCollector: true,
+  };
 
   validate({ config, logger }: VendorValidationContext): void {
     if (config.mode === 'direct') {

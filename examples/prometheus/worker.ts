@@ -1,5 +1,5 @@
 import { Worker } from '@temporalio/worker';
-import { attachMetricsRouter } from '@kavya/metrics-router';
+import { attachMetricsRouter } from '@kavyasritaniru/metrics-router';
 
 async function main() {
   const router = attachMetricsRouter({

@@ -1,4 +1,5 @@
 import type { DiagnosticsSnapshot } from './types';
+import { VERSION } from './version';
 
 export interface Diagnostics {
   recordInitialization(startedAt: number): void;
@@ -46,7 +47,7 @@ export class DefaultDiagnostics implements Diagnostics {
       configurationLoadDurationMs: this.configLoadDurationMs,
       validationFailures: this.validationFailures,
       registeredPluginCount: this.registeredPluginCount,
-      version: '0.1.0',
+      version: VERSION,
     };
   }
 }

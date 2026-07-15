@@ -105,11 +105,26 @@ export interface DiagnosticsSnapshot {
   version: string;
 }
 
+export interface VendorMetadata {
+  /** Human-readable vendor name. */
+  displayName?: string;
+  /** Short description of the vendor integration. */
+  description?: string;
+  /** Vendor website or documentation URL. */
+  docsUrl?: string;
+  /** Default routing mode for this vendor. */
+  defaultMode?: RoutingMode;
+  /** Whether this vendor supports a sidecar collector config. */
+  supportsSidecarCollector?: boolean;
+}
+
 export interface MetricsVendor {
   /** Unique vendor identifier used in `MetricsRouterOptions.vendor`. */
   readonly name: string;
   /** Which routing modes this vendor supports. */
   readonly supportedModes: readonly RoutingMode[];
+  /** Optional vendor metadata. */
+  readonly metadata?: VendorMetadata;
   /** Resolve the Temporal Runtime metrics exporter configuration. */
   resolve(ctx: VendorResolutionContext): ResolvedMetricsExporter;
   /** Optional sidecar Collector YAML generator. */

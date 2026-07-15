@@ -4,6 +4,12 @@ import { ConfigurationError } from '../../errors';
 export class PrometheusVendor implements MetricsVendor {
   readonly name = 'prometheus' as const;
   readonly supportedModes = ['direct', 'collector', 'sidecar'] as const;
+  readonly metadata = {
+    displayName: 'Prometheus',
+    description: 'Prometheus scrape endpoint exposed by the Temporal worker.',
+    defaultMode: 'direct' as const,
+    supportsSidecarCollector: false,
+  };
 
   validate({ config }: VendorValidationContext): void {
     if (config.mode && config.mode !== 'direct' && config.mode !== 'collector' && config.mode !== 'sidecar') {

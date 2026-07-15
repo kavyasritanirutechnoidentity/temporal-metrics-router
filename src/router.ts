@@ -7,6 +7,7 @@ import { DefaultDiagnostics, type Diagnostics } from './diagnostics';
 import { globalRegistry, registerBuiltinVendors, type VendorRegistry } from './vendors';
 import { ConfigurationError, ValidationError } from './errors';
 import { maskSecret } from './utils';
+import { VERSION } from './version';
 import type {
   HealthStatus,
   MetricsRouterHandle,
@@ -33,6 +34,12 @@ function registerPlugins(registry: VendorRegistry, plugins?: VendorPlugin[]): vo
   }
 }
 
+function resolveDefaultMode(vendor: MetricsVendor, requestedMode?: RoutingMode): RoutingMode {
+  if (requestedMode) return requestedMode;
+  if (vendor.metadata?.defaultMode) return vendor.metadata.defaultMode;
+  return vendor.supportedModes.includes('collector') ? 'collector' : vendor.supportedModes[0];
+}
+
 function buildTelemetryOptions(metrics: ResolvedMetricsExporter, config: ResolvedConfig): TelemetryOptions {
   return {
     metrics: {
@@ -52,7 +59,7 @@ export function resolveTelemetry(options: MetricsRouterOptions, deps: RouterDepe
   registerBuiltinVendors(registry);
   registerPlugins(registry, options.plugins);
 
-  const { config, loadTimeMs } = loadConfiguration(options, logger, startTime);
+  const { config, loadTimeMs, modeDefaulted } = loadConfiguration(options, logger, startTime);
   diagnostics.recordConfigLoad(loadTimeMs);
 
   let normalized: ResolvedConfig;
@@ -64,6 +71,7 @@ export function resolveTelemetry(options: MetricsRouterOptions, deps: RouterDepe
   }
 
   const vendor = registry.get(normalized.vendor);
+  normalized.mode = resolveDefaultMode(vendor, modeDefaulted ? undefined : normalized.mode);
 
   if (vendor.validate) {
     vendor.validate({ options, config: normalized, logger });
@@ -86,6 +94,16 @@ function assertSupportedMode(vendor: MetricsVendor, mode: RoutingMode): void {
 }
 
 export class MetricsRouter implements MetricsRouterHandle {
+  static readonly VERSION = VERSION;
+
+  static create(options: MetricsRouterOptions, deps: RouterDependencies = {}): MetricsRouter {
+    return new MetricsRouter(options, deps);
+  }
+
+  static attach(options: MetricsRouterOptions, deps: RouterDependencies = {}): MetricsRouter {
+    return new MetricsRouter(options, deps);
+  }
+
   telemetryOptions: TelemetryOptions;
   collectorConfigYaml?: string;
 
@@ -103,7 +121,7 @@ export class MetricsRouter implements MetricsRouterHandle {
     registerBuiltinVendors(registry);
     registerPlugins(registry, options.plugins);
 
-    const { config, loadTimeMs } = loadConfiguration(options, this.logger, startTime);
+    const { config, loadTimeMs, modeDefaulted } = loadConfiguration(options, this.logger, startTime);
     this.diagnostics.recordConfigLoad(loadTimeMs);
 
     try {
@@ -114,6 +132,7 @@ export class MetricsRouter implements MetricsRouterHandle {
     }
 
     this.vendor = registry.get(this.config.vendor);
+    this.config.mode = resolveDefaultMode(this.vendor, modeDefaulted ? undefined : this.config.mode);
     this.diagnostics.setSelectedVendor(this.vendor.name);
 
     if (this.vendor.validate) {
@@ -159,7 +178,7 @@ export class MetricsRouter implements MetricsRouterHandle {
 
     return {
       toJSON: () => summary,
-      log: () => this.logger.info('[@kavya/metrics-router] startup config', summary),
+      log: () => this.logger.info('[@kavyasritaniru/metrics-router] startup config', summary),
     };
   }
 

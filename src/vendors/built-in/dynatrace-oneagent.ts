@@ -9,6 +9,12 @@ import { ConfigurationError } from '../../errors';
 export class DynatraceOneAgentVendor implements MetricsVendor {
   readonly name = 'dynatrace-oneagent' as const;
   readonly supportedModes = ['sidecar'] as const;
+  readonly metadata = {
+    displayName: 'Dynatrace OneAgent',
+    description: 'Sidecar Collector that bridges gRPC OTLP metrics to the OneAgent HTTP ingest listener.',
+    defaultMode: 'sidecar' as const,
+    supportsSidecarCollector: true,
+  };
 
   validate({ config }: VendorValidationContext): void {
     if (config.mode !== 'sidecar') {

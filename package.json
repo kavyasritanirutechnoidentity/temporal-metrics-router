@@ -1,8 +1,8 @@
 {
-  "name": "@kavya/metrics-router",
+  "name": "@kavyasritaniru/metrics-router",
   "version": "0.1.0",
+  "description": "Vendor-agnostic metrics routing for Temporal TypeScript SDK workers.",
   "packageManager": "pnpm@9.15.9",
-  "description": "Vendor-agnostic metrics wiring for Temporal TypeScript SDK workers (Prometheus, Sumo Logic, Dynatrace).",
   "main": "dist/index.js",
   "module": "dist/index.mjs",
   "types": "dist/index.d.ts",
@@ -12,39 +12,61 @@
       "import": "./dist/index.mjs",
       "require": "./dist/index.js",
       "default": "./dist/index.js"
-    }
+    },
+    "./package.json": "./package.json"
   },
   "bin": {
     "generate-collector-config": "dist/bin/generate-collector-config.js"
   },
   "files": [
-    "dist"
+    "dist",
+    "docs",
+    "CHANGELOG.md",
+    "README.md",
+    "LICENSE"
   ],
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "provenance": true
+  },
+  "engines": {
+    "node": ">=18.0.0"
   },
   "scripts": {
     "build": "rm -rf dist && tsup",
-    "test": "ts-node test/run.ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit",
     "lint": "tsc --noEmit && prettier --check src test",
     "format": "prettier --write src test",
-    "generate-collector-config": "ts-node src/bin/generate-collector-config.ts",
-    "prepublishOnly": "pnpm build"
+    "docs": "typedoc --options typedoc.json",
+    "generate-collector-config": "tsx src/bin/generate-collector-config.ts",
+    "prepublishOnly": "pnpm build && pnpm test && pnpm lint"
   },
   "sideEffects": false,
   "peerDependencies": {
     "@temporalio/worker": ">=1.9.0"
   },
   "devDependencies": {
+    "@semantic-release/changelog": "^6.0.3",
+    "@semantic-release/git": "^10.0.1",
+    "@semantic-release/github": "^12.0.9",
+    "@semantic-release/npm": "^13.1.5",
     "@temporalio/worker": "^1.11.0",
     "@temporalio/workflow": "^1.11.0",
     "@types/js-yaml": "^4.0.9",
     "@types/node": "^20.0.0",
+    "@vitest/coverage-v8": "^2.1.0",
     "prettier": "^3.9.5",
+    "semantic-release": "^25.0.7",
     "ts-node": "^10.9.0",
     "tsup": "^8.5.1",
-    "typescript": "^5.4.0"
+    "tsx": "^4.23.1",
+    "typedoc": "^0.28.20",
+    "typedoc-plugin-markdown": "^4.12.0",
+    "typescript": "^5.4.0",
+    "vitest": "^2.1.0"
   },
   "license": "MIT",
   "dependencies": {

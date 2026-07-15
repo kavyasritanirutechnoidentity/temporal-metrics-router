@@ -107,6 +107,7 @@ function loadConfigFile(filePath: string, logger: Logger): ConfigFileShape {
 export interface LoadConfigurationResult {
   config: ResolvedConfig;
   loadTimeMs: number;
+  modeDefaulted: boolean;
 }
 
 export function loadConfiguration(
@@ -144,21 +145,20 @@ export function loadConfiguration(
     ...(options.globalTags ?? {}),
   };
 
-  const config: ResolvedConfig = {
+  const mode =
+    options.mode ?? (envMetadata.mode as ResolvedConfig['mode']) ?? (fileConfig.mode as ResolvedConfig['mode']);
+
+  const config = {
     serviceName: options.serviceName ?? envMetadata.serviceName ?? fileConfig.serviceName ?? '',
     environment: options.environment ?? envMetadata.environment ?? fileConfig.environment,
     namespace: options.namespace ?? envMetadata.namespace ?? fileConfig.namespace,
     vendor: options.vendor ?? envMetadata.vendor ?? fileConfig.vendor ?? '',
-    mode:
-      options.mode ??
-      (envMetadata.mode as ResolvedConfig['mode']) ??
-      (fileConfig.mode as ResolvedConfig['mode']) ??
-      'collector',
+    mode: mode as ResolvedConfig['mode'],
     metricPrefix: options.metricPrefix ?? envMetadata.metricPrefix ?? fileConfig.metricPrefix ?? 'temporal_',
     globalTags: mergedTags,
     exportInterval: options.exportInterval ?? envMetadata.exportInterval ?? fileConfig.exportInterval ?? '30s',
     ...mergedCredentials,
-  };
+  } as ResolvedConfig;
 
   if (config.serviceName) {
     config.globalTags = { app_service: config.serviceName, ...config.globalTags };
@@ -166,5 +166,5 @@ export function loadConfiguration(
     if (config.namespace) config.globalTags.app_namespace = config.namespace;
   }
 
-  return { config, loadTimeMs: Date.now() - startTime };
+  return { config, loadTimeMs: Date.now() - startTime, modeDefaulted: mode === undefined };
 }

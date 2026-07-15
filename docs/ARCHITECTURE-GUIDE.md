@@ -2,7 +2,7 @@
 
 ## System context
 
-`@kavya/metrics-router` sits between the Temporal TypeScript SDK and observability backends. Its job is to convert a small, vendor-agnostic configuration into the exact `TelemetryOptions` shape that `Runtime.install()` requires, and to optionally generate an OpenTelemetry Collector sidecar configuration.
+`@kavyasritaniru/metrics-router` sits between the Temporal TypeScript SDK and observability backends. Its job is to convert a small, vendor-agnostic configuration into the exact `TelemetryOptions` shape that `Runtime.install()` requires, and to optionally generate an OpenTelemetry Collector sidecar configuration.
 
 ## Layered architecture
 

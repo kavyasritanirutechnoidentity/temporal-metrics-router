@@ -1,5 +1,15 @@
+export { VERSION } from './version';
 export { attachMetricsRouter, createMetricsRouter, MetricsRouter, resolveTelemetry } from './router';
-export { getRegisteredVendors, getVendor, globalRegistry, registerVendor, VendorRegistry } from './vendors';
+export {
+  createVendor,
+  getRegisteredVendors,
+  getVendor,
+  globalRegistry,
+  isSupportedMode,
+  isSupportedVendor,
+  registerVendor,
+  VendorRegistry,
+} from './vendors';
 export { ConsoleLogger, defaultLogger, NoopLogger } from './logger';
 export { DefaultDiagnostics } from './diagnostics';
 export { generateCollectorConfig } from './sidecar/generateCollectorConfig';

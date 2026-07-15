@@ -1,4 +1,4 @@
-# @kavya/metrics-router
+# @kavyasritaniru/metrics-router
 
 A production-ready, vendor-agnostic metrics router for the Temporal TypeScript SDK. It turns a single declarative configuration into the `TelemetryOptions` that `Runtime.install()` expects, then pushes or scrapes metrics to Prometheus, Dynatrace, Sumo Logic, or any custom backend you register.
 
@@ -9,7 +9,7 @@ Temporal's telemetry is configured through `Runtime.install()` with a vendor-spe
 This library removes that plumbing:
 
 ```ts
-import { attachMetricsRouter } from '@kavya/metrics-router';
+import { attachMetricsRouter } from '@kavyasritaniru/metrics-router';
 
 const router = attachMetricsRouter({
   serviceName: 'payment-worker',
@@ -52,9 +52,9 @@ flowchart LR
 ## Installation
 
 ```bash
-pnpm add @kavya/metrics-router
+pnpm add @kavyasritaniru/metrics-router
 # or
-npm install @kavya/metrics-router
+npm install @kavyasritaniru/metrics-router
 ```
 
 Requires `@temporalio/worker >= 1.9.0` as a peer dependency.
@@ -63,7 +63,7 @@ Requires `@temporalio/worker >= 1.9.0` as a peer dependency.
 
 ```ts
 import { Worker } from '@temporalio/worker';
-import { attachMetricsRouter } from '@kavya/metrics-router';
+import { attachMetricsRouter } from '@kavyasritaniru/metrics-router';
 
 const router = attachMetricsRouter({
   serviceName: 'payment-worker',
@@ -151,7 +151,7 @@ Use `envPrefix: 'MR_'` to switch to `MR_OTLP_ENDPOINT`, etc.
 You can register a custom vendor without modifying the core library:
 
 ```ts
-import { attachMetricsRouter, registerVendor, MetricsVendor } from '@kavya/metrics-router';
+import { attachMetricsRouter, registerVendor, MetricsVendor } from '@kavyasritaniru/metrics-router';
 
 class DatadogVendor implements MetricsVendor {
   readonly name = 'datadog';
@@ -231,7 +231,7 @@ console.log(router.healthCheck());
 Pass a custom logger compatible with the `Logger` interface:
 
 ```ts
-import { attachMetricsRouter, Logger } from '@kavya/metrics-router';
+import { attachMetricsRouter, Logger } from '@kavyasritaniru/metrics-router';
 import pino from 'pino';
 
 const logger: Logger = pino();
