@@ -133,23 +133,21 @@ export interface MetricsVendor {
   validate?(ctx: VendorValidationContext): void;
 }
 
-export interface VendorResolutionContext {
+/**
+ * Shared context passed to all vendor lifecycle hooks (validate, resolve, generateCollectorConfig).
+ */
+export interface VendorContext {
   options: MetricsRouterOptions;
   config: ResolvedConfig;
   logger: Logger;
 }
 
-export interface VendorValidationContext {
-  options: MetricsRouterOptions;
-  config: ResolvedConfig;
-  logger: Logger;
-}
-
-export interface CollectorConfigContext {
-  options: MetricsRouterOptions;
-  config: ResolvedConfig;
-  logger: Logger;
-}
+/** @deprecated Use {@link VendorContext} instead. */
+export type VendorResolutionContext = VendorContext;
+/** @deprecated Use {@link VendorContext} instead. */
+export type VendorValidationContext = VendorContext;
+/** @deprecated Use {@link VendorContext} instead. */
+export type CollectorConfigContext = VendorContext;
 
 export interface ResolvedConfig extends VendorCredentials {
   serviceName: string;

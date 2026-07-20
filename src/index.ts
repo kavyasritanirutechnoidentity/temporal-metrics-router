@@ -35,6 +35,7 @@ export type {
   ResolvedTelemetry,
   RoutingMode,
   StartupReport,
+  VendorContext,
   VendorCredentials,
   VendorPlugin,
   VendorResolutionContext,

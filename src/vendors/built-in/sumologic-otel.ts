@@ -5,6 +5,7 @@ import type {
   VendorValidationContext,
 } from '../../types';
 import { AuthenticationError, ConfigurationError } from '../../errors';
+import { resolveOtelCollector } from './resolveOtelCollector';
 
 export class SumoLogicOtelVendor implements MetricsVendor {
   readonly name = 'sumologic-otel' as const;
@@ -30,14 +31,7 @@ export class SumoLogicOtelVendor implements MetricsVendor {
   }
 
   resolve({ config }: VendorResolutionContext) {
-    const collectorUrl = config.collectorUrl ?? 'grpc://localhost:4317';
-    return {
-      otel: {
-        url: collectorUrl,
-        headers: config.headers ?? {},
-        metricsExportInterval: config.exportInterval,
-      },
-    };
+    return resolveOtelCollector(config);
   }
 
   generateCollectorConfig({ config }: CollectorConfigContext): string {

@@ -5,6 +5,7 @@ import type {
   VendorValidationContext,
 } from '../../types';
 import { ConfigurationError } from '../../errors';
+import { resolveOtelCollector } from './resolveOtelCollector';
 
 export class DynatraceOneAgentVendor implements MetricsVendor {
   readonly name = 'dynatrace-oneagent' as const;
@@ -25,14 +26,7 @@ export class DynatraceOneAgentVendor implements MetricsVendor {
   }
 
   resolve({ config }: VendorResolutionContext) {
-    const collectorUrl = config.collectorUrl ?? 'grpc://localhost:4317';
-    return {
-      otel: {
-        url: collectorUrl,
-        headers: config.headers ?? {},
-        metricsExportInterval: config.exportInterval,
-      },
-    };
+    return resolveOtelCollector(config);
   }
 
   generateCollectorConfig({ config }: CollectorConfigContext): string {

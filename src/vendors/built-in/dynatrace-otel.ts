@@ -6,6 +6,7 @@ import type {
 } from '../../types';
 import { AuthenticationError, ConfigurationError } from '../../errors';
 import { maskSecret } from '../../utils';
+import { resolveOtelCollector } from './resolveOtelCollector';
 
 export class DynatraceOtelVendor implements MetricsVendor {
   readonly name = 'dynatrace-otel' as const;
@@ -53,14 +54,7 @@ export class DynatraceOtelVendor implements MetricsVendor {
       };
     }
 
-    const collectorUrl = config.collectorUrl ?? 'grpc://localhost:4317';
-    return {
-      otel: {
-        url: collectorUrl,
-        headers: config.headers ?? {},
-        metricsExportInterval: exportInterval,
-      },
-    };
+    return resolveOtelCollector(config);
   }
 
   generateCollectorConfig({ config }: CollectorConfigContext): string {

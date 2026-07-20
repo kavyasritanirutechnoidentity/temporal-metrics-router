@@ -50,10 +50,20 @@ function buildTelemetryOptions(metrics: ResolvedMetricsExporter, config: Resolve
   };
 }
 
-export function resolveTelemetry(options: MetricsRouterOptions, deps: RouterDependencies = {}): ResolvedTelemetry {
-  const logger = deps.logger ?? options.logger ?? defaultLogger;
-  const registry = deps.registry ?? globalRegistry;
-  const diagnostics = deps.diagnostics ?? new DefaultDiagnostics();
+interface CoreResolution {
+  config: ResolvedConfig;
+  vendor: MetricsVendor;
+  metrics: ResolvedMetricsExporter;
+  telemetryOptions: TelemetryOptions;
+  collectorConfigYaml?: string;
+}
+
+function coreResolve(
+  options: MetricsRouterOptions,
+  logger: Logger,
+  registry: VendorRegistry,
+  diagnostics: Diagnostics
+): CoreResolution {
   const startTime = Date.now();
 
   registerBuiltinVendors(registry);
@@ -79,9 +89,24 @@ export function resolveTelemetry(options: MetricsRouterOptions, deps: RouterDepe
   assertSupportedMode(vendor, normalized.mode);
 
   const metrics = vendor.resolve({ options, config: normalized, logger });
+  const telemetryOptions = buildTelemetryOptions(metrics, normalized);
+
+  let collectorConfigYaml: string | undefined;
+  if (normalized.mode === 'sidecar') {
+    collectorConfigYaml = generateCollectorConfig(vendor, { options, config: normalized, logger });
+  }
 
   diagnostics.recordInitialization(startTime);
-  return { metrics, metricPrefix: normalized.metricPrefix, globalTags: normalized.globalTags };
+  return { config: normalized, vendor, metrics, telemetryOptions, collectorConfigYaml };
+}
+
+export function resolveTelemetry(options: MetricsRouterOptions, deps: RouterDependencies = {}): ResolvedTelemetry {
+  const logger = deps.logger ?? options.logger ?? defaultLogger;
+  const registry = deps.registry ?? globalRegistry;
+  const diagnostics = deps.diagnostics ?? new DefaultDiagnostics();
+
+  const { metrics, config } = coreResolve(options, logger, registry, diagnostics);
+  return { metrics, metricPrefix: config.metricPrefix, globalTags: config.globalTags };
 }
 
 function assertSupportedMode(vendor: MetricsVendor, mode: RoutingMode): void {
@@ -113,45 +138,17 @@ export class MetricsRouter implements MetricsRouterHandle {
   private readonly diagnostics: Diagnostics;
 
   constructor(options: MetricsRouterOptions, deps: RouterDependencies = {}) {
-    const startTime = Date.now();
     this.logger = deps.logger ?? options.logger ?? defaultLogger;
     this.diagnostics = deps.diagnostics ?? new DefaultDiagnostics();
     const registry = deps.registry ?? globalRegistry;
 
-    registerBuiltinVendors(registry);
-    registerPlugins(registry, options.plugins);
+    const resolved = coreResolve(options, this.logger, registry, this.diagnostics);
 
-    const { config, loadTimeMs, modeDefaulted } = loadConfiguration(options, this.logger, startTime);
-    this.diagnostics.recordConfigLoad(loadTimeMs);
-
-    try {
-      this.config = validateAndNormalizeConfig(config);
-    } catch (error) {
-      this.diagnostics.recordValidationFailure();
-      throw error instanceof ValidationError ? error : new ValidationError(String(error), error);
-    }
-
-    this.vendor = registry.get(this.config.vendor);
-    this.config.mode = resolveDefaultMode(this.vendor, modeDefaulted ? undefined : this.config.mode);
+    this.config = resolved.config;
+    this.vendor = resolved.vendor;
+    this.telemetryOptions = resolved.telemetryOptions;
+    this.collectorConfigYaml = resolved.collectorConfigYaml;
     this.diagnostics.setSelectedVendor(this.vendor.name);
-
-    if (this.vendor.validate) {
-      this.vendor.validate({ options, config: this.config, logger: this.logger });
-    }
-    assertSupportedMode(this.vendor, this.config.mode);
-
-    const metrics = this.vendor.resolve({ options, config: this.config, logger: this.logger });
-    this.telemetryOptions = buildTelemetryOptions(metrics, this.config);
-
-    if (this.config.mode === 'sidecar') {
-      this.collectorConfigYaml = generateCollectorConfig(this.vendor, {
-        options,
-        config: this.config,
-        logger: this.logger,
-      });
-    }
-
-    this.diagnostics.recordInitialization(startTime);
   }
 
   install(): Runtime {

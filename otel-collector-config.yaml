@@ -1,0 +1,22 @@
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+
+processors:
+  batch: {}
+
+exporters:
+  otlphttp/oneagent:
+    # OneAgent's local ingest listener. Confirm host/port/path for your installed version.
+    endpoint: http://localhost:14499/otlp
+    headers:
+      Authorization: "Api-Token <DT_API_TOKEN>"
+
+service:
+  pipelines:
+    metrics:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [otlphttp/oneagent]
